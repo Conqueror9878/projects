@@ -2,16 +2,18 @@
 
 A personal market-charting web app for **crypto, stocks and forex**.
 
-![features](https://img.shields.io/badge/markets-crypto%20%7C%20stocks%20%7C%20forex-4f8cff)
-
 ## Features
 
-- Candlestick charts with volume, zoom and pan, and a crosshair legend (OHLC and % change)
-- Timeframes: 1m, 5m, 15m, 1h, 1D
-- Indicators: SMA 20, EMA 50, Bollinger Bands, RSI 14 and MACD (RSI and MACD get their own panels)
-- **Live updates**: crypto tick-by-tick over the Coinbase websocket; stocks and forex refresh every 15 s
-- Watchlist with live prices and daily % change; add with ＋, remove with ✕
-- Dark and light themes; your settings are remembered in the browser
+- **Any symbol**: search as you type across all Coinbase crypto pairs plus stocks, ETFs, indices, futures and forex. Ready-made lists: top crypto, big tech, ETFs & indices, forex majors, commodities
+- **Charts**: candles, hollow candles, Heikin-Ashi, OHLC bars, line, area. Timeframes 1m, 5m, 15m, 1H, 4H, 1D, 1W, 1M (up to 20 years of history)
+- **Indicators** (with adjustable settings): SMA ×2, EMA ×2, Bollinger Bands, VWAP, volume MA, RSI, MACD, Stochastic, ATR
+- **Drawing tools**: trend line, ray, horizontal line, rectangle, Fibonacci retracement, measure, eraser, magnet snap. Saved per symbol
+- **Price alerts**: set from the Alerts tab or by clicking the chart with the bell tool; toast, sound and browser notification
+- **ChartDesk AI**: ask the local Ollama model about the chart on screen. It sees the latest bars and indicator values, writes an analysis, and draws its support/resistance levels on the chart
+- **Live updates**: crypto tick-by-tick (Coinbase websocket); stocks and forex every 15 s
+- Watchlist with live prices, futuristic dark theme plus a light theme, works on phones (add to home screen)
+
+Keyboard: `/` search · `T` trend · `R` ray · `H` horizontal · `B` rectangle · `F` fib · `M` measure · `A` alert · `E` eraser · `Esc` cancel
 
 ## Run it
 
@@ -23,7 +25,8 @@ npm install
 npm start          # → http://127.0.0.1:3000
 ```
 
-Use `PORT=4000 npm start` to choose another port.
+Use `PORT=4000 npm start` to choose another port. The AI features need [Ollama](https://ollama.com) running locally
+(`OLLAMA_URL` and `CHARTDESK_MODEL` override the defaults `http://127.0.0.1:11434` and `qwen3.6:35b-a3b`).
 
 ## Symbols
 
@@ -46,11 +49,17 @@ To switch to a keyed provider (Alpaca, Twelve Data, Polygon), add a function nex
 ## How it's built
 
 ```
-server.js            Node built-ins only: static files + /api/candles + /api/quotes
-public/index.html    layout
-public/app.js        chart, live updates, watchlist, controls
-public/indicators.js pure indicator functions (candles in → points out)
-public/style.css     theme variables (dark/light)
+server.js             Node built-ins only: static files, market data, search, AI proxy
+public/index.html     layout + SVG icons
+public/app.js         chart, series, indicators registry, live updates, watchlist, lists, alerts UI
+public/drawings.js    drawing tools (canvas overlay)
+public/ai.js          AI chat panel + tiny markdown renderer
+public/alerts.js      price alerts
+public/search.js      symbol search box
+public/lists.js       ready-made symbol lists
+public/indicators.js  pure indicator functions (also used by the server for the AI)
+public/timeframes.js  timeframe/bar helpers shared by server and browser
+public/style.css      theme tokens (dark/light) and layout
 ```
 
 Charting by [TradingView Lightweight Charts™](https://www.tradingview.com/lightweight-charts/) (Apache 2.0); the logo in the corner is its required attribution.

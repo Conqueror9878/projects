@@ -2,63 +2,158 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05080f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ChartDesk">
   <title>ChartDesk</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='5' width='3' height='7' fill='%2326a69a'/%3E%3Crect x='7' y='2' width='3' height='9' fill='%23ef5350'/%3E%3Crect x='12' y='4' width='3' height='10' fill='%2326a69a'/%3E%3C/svg%3E">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">Chart<span>Desk</span></div>
+  <div class="bg-fx" aria-hidden="true"></div>
 
-    <form id="search" class="search" autocomplete="off">
-      <select id="market" aria-label="Market">
-        <option value="crypto">Crypto</option>
-        <option value="stock">Stocks</option>
-        <option value="forex">Forex</option>
-      </select>
-      <input id="symbol" placeholder="BTC, AAPL, EURUSD…" aria-label="Symbol" spellcheck="false">
-      <button type="submit">Go</button>
-    </form>
+  <!-- SVG icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 19L20 5" stroke="currentColor" stroke-width="1.8"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="5" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-ray" viewBox="0 0 24 24"><path d="M4 18L22 6" stroke="currentColor" stroke-width="1.8"/><circle cx="4" cy="18" r="2" fill="currentColor"/><path d="M17 6h5v5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-hline" viewBox="0 0 24 24"><path d="M2 12h20" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-fib" viewBox="0 0 24 24"><path d="M3 5h18M3 9.5h18M3 13h18M3 19h18" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-measure" viewBox="0 0 24 24"><path d="M4 20L20 4M7 20l-3 0 0-3M17 4h3v3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 15l1.5 1.5M12 12l1.5 1.5M15 9l1.5 1.5" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4zM10 20a2 2 0 004 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H6l-3-3z M9 10l5 5M11 20h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0012 0V3h-4v8a2 2 0 01-4 0V3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 7h4M14 7h4" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-candles" viewBox="0 0 24 24"><path d="M7 3v18M17 3v18" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="7" width="4" height="9" fill="currentColor"/><rect x="15" y="5" width="4" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-hollow" viewBox="0 0 24 24"><path d="M7 3v18M17 3v18" stroke="currentColor" stroke-width="1.5"/><rect x="5" y="7" width="4" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="15" y="5" width="4" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><path d="M7 3v18M4 7h3M7 16h3M17 3v18M14 6h3M17 13h3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-heikin" viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="7" rx="1" fill="currentColor"/><rect x="10" y="8" width="4" height="8" rx="1" fill="currentColor"/><rect x="17" y="4" width="4" height="8" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-area" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-7 4 4v10H3z" fill="currentColor" opacity=".35"/><path d="M3 17l5-6 4 3 5-7 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fx" viewBox="0 0 24 24"><path d="M3 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5 13.9 11.4 12 17l-1.9-5.6L4.5 9.5l5.6-1.9zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  </svg>
 
-    <div class="group" id="timeframes" role="group" aria-label="Timeframe">
-      <button data-tf="1m">1m</button>
-      <button data-tf="5m">5m</button>
-      <button data-tf="15m">15m</button>
-      <button data-tf="1h">1h</button>
-      <button data-tf="1d">1D</button>
+  <header class="topbar glass">
+    <a class="brand" href="/" aria-label="ChartDesk home">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Chart<b>Desk</b></span>
+    </a>
+
+    <div class="search-wrap">
+      <svg class="ico"><use href="#i-search"/></svg>
+      <input id="search" placeholder="Search any coin, stock, ETF, forex pair…" autocomplete="off" spellcheck="false" aria-label="Search symbols" role="combobox" aria-controls="search-results">
+      <kbd>/</kbd>
+      <ul id="search-results" class="dropdown glass" role="listbox" hidden></ul>
     </div>
 
-    <div class="group" id="indicators" role="group" aria-label="Indicators">
-      <button data-ind="sma20">SMA 20</button>
-      <button data-ind="ema50">EMA 50</button>
-      <button data-ind="bb">BB</button>
-      <button data-ind="rsi">RSI</button>
-      <button data-ind="macd">MACD</button>
+    <div class="ticker" id="ticker">
+      <div class="t-id"><span class="t-sym" id="t-sym">—</span><span class="t-name" id="t-name"></span></div>
+      <div class="t-px"><span class="t-price" id="t-price">—</span><span class="t-chg" id="t-chg"></span></div>
     </div>
 
-    <button id="theme" class="icon" title="Toggle light/dark" aria-label="Toggle theme">◐</button>
+    <div class="top-actions">
+      <button id="ai-open" class="btn-ai" title="Ask the AI about this chart"><svg class="ico"><use href="#i-spark"/></svg><span>AI</span></button>
+      <button id="theme" class="icon-btn" title="Light / dark theme" aria-label="Toggle theme"><svg class="ico"><use href="#i-theme"/></svg></button>
+    </div>
   </header>
 
   <main class="layout">
-    <section class="chart-area">
-      <div class="legend" id="legend">
-        <div class="legend-title"><strong id="legend-symbol">—</strong> <span id="legend-market"></span> <span id="live" class="live" hidden>● LIVE</span></div>
-        <div class="legend-ohlc" id="legend-ohlc"></div>
+    <nav class="tools glass" id="tools" aria-label="Drawing tools">
+      <button data-tool="cursor" title="Pointer (Esc)"><svg class="ico"><use href="#i-cursor"/></svg></button>
+      <button data-tool="trend" title="Trend line (T)"><svg class="ico"><use href="#i-trend"/></svg></button>
+      <button data-tool="ray" title="Ray (R)"><svg class="ico"><use href="#i-ray"/></svg></button>
+      <button data-tool="hline" title="Horizontal line (H)"><svg class="ico"><use href="#i-hline"/></svg></button>
+      <button data-tool="rect" title="Rectangle (B)"><svg class="ico"><use href="#i-rect"/></svg></button>
+      <button data-tool="fib" title="Fibonacci retracement (F)"><svg class="ico"><use href="#i-fib"/></svg></button>
+      <button data-tool="measure" title="Measure (M)"><svg class="ico"><use href="#i-measure"/></svg></button>
+      <button data-tool="alert" title="Price alert: click a price (A)"><svg class="ico"><use href="#i-alert"/></svg></button>
+      <span class="sep"></span>
+      <button data-tool="eraser" title="Eraser: click a drawing (E)"><svg class="ico"><use href="#i-eraser"/></svg></button>
+      <button id="magnet" title="Magnet: snap to candle prices"><svg class="ico"><use href="#i-magnet"/></svg></button>
+      <button id="clear-drawings" title="Delete all drawings on this symbol"><svg class="ico"><use href="#i-trash"/></svg></button>
+    </nav>
+
+    <section class="chart-panel glass">
+      <div class="chart-bar">
+        <div class="seg" id="timeframes" role="group" aria-label="Timeframe"></div>
+        <div class="seg icons" id="chart-types" role="group" aria-label="Chart type">
+          <button data-type="candles" title="Candles"><svg class="ico"><use href="#i-candles"/></svg></button>
+          <button data-type="hollow" title="Hollow candles"><svg class="ico"><use href="#i-hollow"/></svg></button>
+          <button data-type="heikin" title="Heikin-Ashi"><svg class="ico"><use href="#i-heikin"/></svg></button>
+          <button data-type="bars" title="OHLC bars"><svg class="ico"><use href="#i-bars"/></svg></button>
+          <button data-type="line" title="Line"><svg class="ico"><use href="#i-line"/></svg></button>
+          <button data-type="area" title="Area"><svg class="ico"><use href="#i-area"/></svg></button>
+        </div>
+        <div class="ind-wrap">
+          <button id="ind-btn" class="pill" aria-expanded="false"><svg class="ico"><use href="#i-fx"/></svg>Indicators <span id="ind-count" class="count"></span></button>
+          <div id="ind-panel" class="popover glass" hidden></div>
+        </div>
+        <button id="fit" class="icon-btn small" title="Reset zoom"><svg class="ico"><use href="#i-fit"/></svg></button>
+        <span class="grow"></span>
+        <span id="live" class="live" hidden><i></i>LIVE</span>
       </div>
-      <div id="chart"></div>
-      <div id="status" class="status" hidden></div>
+      <div class="chart-wrap">
+        <div class="legend" id="legend">
+          <div class="legend-ohlc" id="legend-ohlc"></div>
+          <div class="legend-ind" id="legend-ind"></div>
+        </div>
+        <div id="chart"></div>
+        <div id="status" class="status" hidden></div>
+      </div>
     </section>
 
-    <aside class="watchlist">
-      <div class="wl-head">
-        <h2>Watchlist</h2>
-        <button id="wl-add" class="icon" title="Add current symbol" aria-label="Add current symbol">＋</button>
+    <aside class="side glass">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="watch">Watchlist</button>
+        <button role="tab" data-tab="lists">Lists</button>
+        <button role="tab" data-tab="alerts">Alerts <span id="alert-count" class="count"></span></button>
+        <button role="tab" data-tab="ai" class="tab-ai"><svg class="ico"><use href="#i-spark"/></svg>AI</button>
       </div>
-      <ul id="wl"></ul>
-      <p class="note">Crypto: Coinbase, real time. Stocks: Yahoo Finance, ~15 min delayed. Forex: Yahoo Finance. For learning only, not financial advice.</p>
+
+      <section class="tab-body" id="tab-watch">
+        <div class="tab-tools">
+          <span class="muted small">Click to open · ✕ to remove</span>
+          <button id="wl-add" class="pill small" title="Add the current symbol"><svg class="ico"><use href="#i-plus"/></svg>Add current</button>
+        </div>
+        <ul id="wl" class="rows"></ul>
+      </section>
+
+      <section class="tab-body" id="tab-lists" hidden>
+        <div id="lists"></div>
+      </section>
+
+      <section class="tab-body" id="tab-alerts" hidden>
+        <form id="alert-form" class="alert-form">
+          <label for="alert-price">Alert when <strong id="alert-sym">—</strong> crosses</label>
+          <div class="row">
+            <input id="alert-price" type="number" step="any" inputmode="decimal" placeholder="Price" required>
+            <button class="pill">Set alert</button>
+          </div>
+          <p class="muted small">Or choose the bell tool and click a price on the chart. Alerts work while ChartDesk is open in a tab.</p>
+        </form>
+        <ul id="alert-list" class="rows"></ul>
+      </section>
+
+      <section class="tab-body ai-panel" id="tab-ai" hidden></section>
     </aside>
   </main>
+
+  <footer class="statusbar">
+    <span id="sb-conn" class="sb-dot">Connecting…</span>
+    <span id="sb-source"></span>
+    <span class="grow"></span>
+    <span class="muted">Charts by <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener">Lightweight Charts™</a></span>
+    <span id="sb-clock" class="mono"></span>
+  </footer>
 
   <script src="/vendor/lightweight-charts.js"></script>
   <script type="module" src="app.js"></script>
