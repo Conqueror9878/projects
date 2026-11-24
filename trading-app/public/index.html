@@ -10,7 +10,8 @@
   <title>ChartDesk</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
   <div class="bg-fx" aria-hidden="true"></div>
@@ -132,13 +133,21 @@
       </section>
 
       <section class="tab-body" id="tab-alerts" hidden>
+        <div class="push-card">
+          <div class="push-row">
+            <div><strong>Notifications</strong><span id="push-status" class="muted small">Checking…</span></div>
+            <button id="push-enable" class="pill small" hidden>Enable notifications</button>
+          </div>
+          <p id="push-hint" class="muted small" hidden></p>
+          <button id="push-test" class="link" hidden>Send a test notification</button>
+        </div>
         <form id="alert-form" class="alert-form">
           <label for="alert-price">Alert when <strong id="alert-sym">—</strong> crosses</label>
           <div class="row">
             <input id="alert-price" type="number" step="any" inputmode="decimal" placeholder="Price" required>
             <button class="pill">Set alert</button>
           </div>
-          <p class="muted small">Or choose the bell tool and click a price on the chart. Alerts work while ChartDesk is open in a tab.</p>
+          <p class="muted small">Or choose the bell tool and click a price on the chart. Alerts are checked by your PC every 15 s, even with ChartDesk closed.</p>
         </form>
         <ul id="alert-list" class="rows"></ul>
       </section>

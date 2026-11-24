@@ -52,7 +52,8 @@ export function createDrawingLayer({ chart, container, getSeries, getCandles, to
     let p = getSeries()?.coordinateToPrice(y);
     if (l == null || p == null) return null;
     if (magnet) p = snap(Math.round(l), y, p);
-    return { t: Math.round(fromChartTime(logicalToTime(l))), p };
+    const t = Math.round(fromChartTime(logicalToTime(l)));
+    return Number.isFinite(t) && Number.isFinite(p) ? { t, p } : null;
   }
   // Magnet: snap to the nearest open/high/low/close of the bar under the cursor when within 14px.
   function snap(index, y, price) {
@@ -182,11 +183,16 @@ export function createDrawingLayer({ chart, container, getSeries, getCandles, to
 
   // Redraw only when the view changed: a cheap per-frame check instead of hooking every chart event.
   function loop() {
-    const s = getSeries();
-    const r = chart.timeScale().getVisibleLogicalRange();
-    const sig = s && r ? `${r.from},${r.to},${s.coordinateToPrice(0)},${s.coordinateToPrice(200)},${container.clientWidth},${container.clientHeight},${pane().h}` : "";
-    if (dirty || sig !== lastSig) { lastSig = sig; dirty = false; render(); }
-    requestAnimationFrame(loop);
+    try {
+      const s = getSeries();
+      const r = getCandles().length ? chart.timeScale().getVisibleLogicalRange() : null;
+      const sig = s && r ? `${r.from},${r.to},${s.coordinateToPrice(0)},${s.coordinateToPrice(200)},${container.clientWidth},${container.clientHeight},${pane().h}` : "";
+      if (dirty || sig !== lastSig) { lastSig = sig; dirty = false; if (sig) render(); }
+    } catch {
+      dirty = true; // the chart was mid-rebuild (e.g. switching symbol); try again next frame
+    } finally {
+      requestAnimationFrame(loop);
+    }
   }
   requestAnimationFrame(loop);
 

@@ -9,6 +9,9 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TF_IDS, isIntraday, aggregate, decimalsFor, tfLabel } from "./public/timeframes.js";
 import { sma, ema, rsi, macd, bollinger, stochastic, atr, vwap } from "./public/indicators.js";
+import { openStore } from "./lib/storage.js";
+import { loadVapid, sendPush, validSubscription } from "./lib/webpush.js";
+import { randomUUID } from "node:crypto";
 
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 3000);
@@ -16,8 +19,13 @@ const OLLAMA = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
 const DEFAULT_MODEL = process.env.CHARTDESK_MODEL || "qwen3.6:35b-a3b";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const PUBLIC = join(ROOT, "public");
-const VENDOR_JS = join(ROOT, "node_modules/lightweight-charts/dist/lightweight-charts.standalone.production.js");
-const UA = "Mozilla/5.0 (X11; Linux x86_64) ChartDesk/0.2";
+const VENDOR_JS = join(ROOT, `node_modules/lightweight-charts/dist/lightweight-charts.standalone.${process.env.LC_BUILD === "development" ? "development" : "production"}.js`);
+const UA = "Mozilla/5.0 (X11; Linux x86_64) ChartDesk/0.3";
+const DATA_DIR = process.env.CHARTDESK_DATA || join(ROOT, "data");
+const WEBHOOK_URL = process.env.CHARTDESK_WEBHOOK_URL || "";          // optional: also POST alerts here (e.g. an n8n webhook)
+const PUSH_CONTACT = process.env.CHARTDESK_PUSH_CONTACT || "mailto:chartdesk@example.com"; // VAPID contact; push services require one
+const db = openStore(DATA_DIR);
+const vapid = loadVapid(DATA_DIR);
 
 const MARKETS = ["crypto", "stock", "forex"];
 const SYMBOL_RE = /^[A-Z0-9^][A-Z0-9.=-]{0,19}$/; // blocks anything that could change the upstream URL
@@ -132,7 +140,7 @@ async function getCandles(market, symbol, tf) {
 
 /** Last price and change vs. previous close (stocks/forex) or 24h open (crypto). */
 async function getQuote(market, symbol) {
-  return cached(`q:${market}:${symbol}`, 15000, async () => {
+  return cached(`q:${market}:${symbol}`, market === "crypto" ? 5000 : 15000, async () => {
     if (market === "crypto") {
       const s = await getJSON(`https://api.exchange.coinbase.com/products/${symbol}/stats`);
       const last = Number(s.last), prev = Number(s.open);
@@ -288,6 +296,143 @@ async function aiChat(req, res) {
   res.end();
 }
 
+// ---------- synced settings (watchlist, indicator settings, drawings) ----------
+const SYNC_KEY_RE = /^[A-Za-z0-9:._=^-]{1,100}$/;
+const SYNC_LIMIT = 4 * 1024 * 1024;
+
+// ---------- server-side price alerts ----------
+// Alerts live here (not in the browser) so they keep working with every tab closed.
+const display = (s) => s.replace(/=X$/, "");
+
+async function notifyAll(message, onlyEndpoint = null) {
+  const subs = db.data.subscriptions.filter((s) => !onlyEndpoint || s.endpoint === onlyEndpoint);
+  const results = await Promise.all(subs.map(async (s) => {
+    try {
+      const status = await sendPush(vapid, s, message, PUSH_CONTACT);
+      if (status === 404 || status === 410) { // the device unsubscribed or the app was removed
+        db.data.subscriptions = db.data.subscriptions.filter((x) => x.endpoint !== s.endpoint);
+        db.save();
+      }
+      return status;
+    } catch (e) { console.error("push failed", e.message); return 0; }
+  }));
+  return results;
+}
+
+async function fireAlert(a, price) {
+  const d = decimalsFor(a.market, a.price);
+  const message = {
+    title: `${display(a.symbol)} ${a.dir === "above" ? "▲ rose above" : "▼ fell below"} ${a.price.toFixed(d)}`,
+    body: `Now ${price.toFixed(d)} · ChartDesk price alert`,
+    tag: a.id,
+    url: `/?market=${a.market}&symbol=${encodeURIComponent(a.symbol)}`,
+  };
+  await notifyAll(message);
+  if (WEBHOOK_URL) {
+    fetch(WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ event: "price_alert", ...message, market: a.market, symbol: a.symbol, level: a.price, direction: a.dir, price, time: new Date().toISOString() }) })
+      .catch((e) => console.error("webhook failed", e.message));
+  }
+}
+
+let checking = null;
+async function checkAlerts() {
+  if (checking) return checking;
+  checking = (async () => {
+    const armed = db.data.alerts.filter((a) => !a.triggered);
+    const groups = new Map();
+    for (const a of armed) groups.set(`${a.market}:${a.symbol}`, [...(groups.get(`${a.market}:${a.symbol}`) || []), a]);
+    for (const list of groups.values()) {
+      try {
+        const q = await getQuote(list[0].market, list[0].symbol);
+        for (const a of list) {
+          if (a.dir === "above" ? q.price >= a.price : q.price <= a.price) {
+            a.triggered = Date.now();
+            a.triggerPrice = q.price;
+            db.save();
+            await fireAlert(a, q.price);
+          }
+        }
+      } catch (e) { console.error("alert check", list[0].symbol, e.message); }
+    }
+  })().finally(() => { checking = null; });
+  return checking;
+}
+setInterval(checkAlerts, 15000);
+
+async function handleAlerts(req, res, url) {
+  const parts = url.pathname.split("/").filter(Boolean); // api, alerts, [id], [action]
+  if (req.method === "GET" && parts.length === 2) return sendJSON(res, 200, { alerts: db.data.alerts });
+  if (req.method === "POST" && parts.length === 2) {
+    const b = await readJSON(req);
+    const market = parseMarket(new URLSearchParams({ market: b.market || "" }));
+    const symbol = normalizeSymbol(market, b.symbol);
+    const price = Number(b.price);
+    if (!Number.isFinite(price) || price <= 0) throw httpError(400, "Invalid price");
+    if (db.data.alerts.length >= 200) throw httpError(400, "Too many alerts");
+    const current = (await getQuote(market, symbol).catch(() => null))?.price;
+    const alert = { id: randomUUID(), market, symbol, price, dir: current == null || price >= current ? "above" : "below", created: Date.now(), triggered: null };
+    db.data.alerts.push(alert);
+    db.save();
+    return sendJSON(res, 201, { alert });
+  }
+  if (req.method === "POST" && parts[2] === "check") { await checkAlerts(); return sendJSON(res, 200, { alerts: db.data.alerts }); }
+  const a = db.data.alerts.find((x) => x.id === parts[2]);
+  if (!a) throw httpError(404, "Alert not found");
+  if (req.method === "DELETE" && parts.length === 3) {
+    db.data.alerts = db.data.alerts.filter((x) => x !== a);
+    db.save();
+    return sendJSON(res, 200, { ok: true });
+  }
+  if (req.method === "POST" && parts[3] === "rearm") {
+    const current = (await getQuote(a.market, a.symbol).catch(() => null))?.price;
+    Object.assign(a, { triggered: null, triggerPrice: null, dir: current == null || a.price >= current ? "above" : "below" });
+    db.save();
+    return sendJSON(res, 200, { alert: a });
+  }
+  throw httpError(405, "Method not allowed");
+}
+
+async function handlePush(req, res, url) {
+  if (url.pathname === "/api/push/key") return sendJSON(res, 200, { publicKey: vapid.publicKey });
+  if (req.method !== "POST") throw httpError(405, "Method not allowed");
+  const b = await readJSON(req);
+  if (url.pathname === "/api/push/subscribe") {
+    if (!validSubscription(b.subscription)) throw httpError(400, "Invalid push subscription");
+    const { endpoint, keys } = b.subscription;
+    db.data.subscriptions = db.data.subscriptions.filter((s) => s.endpoint !== endpoint);
+    db.data.subscriptions.push({ endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth }, device: String(b.device || "device").slice(0, 60), added: Date.now() });
+    db.data.subscriptions = db.data.subscriptions.slice(-20);
+    db.save();
+    return sendJSON(res, 201, { ok: true });
+  }
+  if (url.pathname === "/api/push/unsubscribe") {
+    db.data.subscriptions = db.data.subscriptions.filter((s) => s.endpoint !== b.endpoint);
+    db.save();
+    return sendJSON(res, 200, { ok: true });
+  }
+  if (url.pathname === "/api/push/test") {
+    const results = await notifyAll({ title: "ChartDesk notifications are on ✓", body: "Price alerts will show up here, even when ChartDesk is closed.", tag: "test", url: "/" }, b.endpoint || null);
+    return sendJSON(res, 200, { sent: results.filter((s) => s >= 200 && s < 300).length, statuses: results });
+  }
+  throw httpError(404, "Not found");
+}
+
+async function handleSync(req, res, url) {
+  if (req.method === "GET" && url.pathname === "/api/sync") return sendJSON(res, 200, { kv: db.data.kv });
+  const key = decodeURIComponent(url.pathname.slice("/api/sync/".length));
+  if (!SYNC_KEY_RE.test(key)) throw httpError(400, "Invalid key");
+  if (req.method === "PUT") {
+    const { value } = await readJSON(req, 512 * 1024);
+    db.data.kv[key] = value;
+    if (JSON.stringify(db.data.kv).length > SYNC_LIMIT) { delete db.data.kv[key]; throw httpError(413, "Sync storage full"); }
+    db.save();
+    return sendJSON(res, 200, { ok: true });
+  }
+  if (req.method === "DELETE") { delete db.data.kv[key]; db.save(); return sendJSON(res, 200, { ok: true }); }
+  throw httpError(405, "Method not allowed");
+}
+
 // ---------- HTTP ----------
 function httpError(status, message) { return Object.assign(new Error(message), { status }); }
 
@@ -361,6 +506,9 @@ const server = http.createServer(async (req, res) => {
       return sendJSON(res, 200, { models, default: models.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : models[0] || null });
     }
     if (url.pathname === "/api/ai/chat" && req.method === "POST") return await aiChat(req, res);
+    if (url.pathname === "/api/alerts" || url.pathname.startsWith("/api/alerts/")) return await handleAlerts(req, res, url);
+    if (url.pathname.startsWith("/api/push/")) return await handlePush(req, res, url);
+    if (url.pathname === "/api/sync" || url.pathname.startsWith("/api/sync/")) return await handleSync(req, res, url);
     if (url.pathname === "/vendor/lightweight-charts.js") return serveFile(res, VENDOR_JS);
     if (req.method !== "GET") throw httpError(405, "Method not allowed");
 
@@ -378,4 +526,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => console.log(`ChartDesk running at http://${HOST}:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`ChartDesk running at http://${HOST}:${PORT} (data: ${DATA_DIR})`));
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { db.flush(); process.exit(0); });

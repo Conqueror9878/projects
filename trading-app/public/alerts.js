@@ -1,14 +1,12 @@
-// Price alerts: "tell me when X crosses a price". Checked on every price update while the app is open.
-import { store, uid, toast, displaySymbol, keyOf, fmt } from "./util.js";
+// Price alerts. They live on the server, which checks prices every 15 s even when no browser is open
+// and sends push notifications. Open tabs also show a pop-up and play a sound.
+import { store, toast, displaySymbol, keyOf, fmt } from "./util.js";
 import { decimalsFor } from "./timeframes.js";
 
 export function createAlerts({ onChange }) {
-  let alerts = store.get("alerts", []);
-  const save = () => { store.set("alerts", alerts); onChange?.(); };
-
-  function requestPermission() {
-    try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch { /* unsupported */ }
-  }
+  let alerts = [];
+  const announced = new Set();
+  let loaded = false, checkTimer = null, lastCheck = 0;
 
   function beep() {
     try {
@@ -25,47 +23,75 @@ export function createAlerts({ onChange }) {
     } catch { /* no audio */ }
   }
 
-  function fire(a, price) {
+  function announce(a) {
     const d = decimalsFor(a.market, a.price);
-    const msg = `${displaySymbol(a.symbol)} ${a.dir === "above" ? "rose above" : "fell below"} ${fmt(a.price, d)} (now ${fmt(price, d)})`;
-    toast(`🔔 ${msg}`, "alert");
+    toast(`🔔 ${displaySymbol(a.symbol)} ${a.dir === "above" ? "rose above" : "fell below"} ${fmt(a.price, d)}` +
+          (a.triggerPrice ? ` (now ${fmt(a.triggerPrice, d)})` : ""), "alert");
     beep();
-    try { if (Notification.permission === "granted") new Notification("ChartDesk alert", { body: msg, tag: a.id }); } catch { /* unsupported */ }
   }
+
+  function apply(list) {
+    alerts = list;
+    for (const a of alerts) {
+      if (!a.triggered || announced.has(a.id)) continue;
+      announced.add(a.id);
+      if (loaded) announce(a); // don't replay alerts that fired before this page was opened
+    }
+    loaded = true;
+    onChange?.();
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(`/api/alerts${path}`, { headers: { "Content-Type": "application/json" }, ...opts });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `Error ${res.status}`);
+    return body;
+  }
+
+  async function refresh() {
+    try { apply((await api("")).alerts); } catch { /* offline; try again later */ }
+  }
+
+  // One-time move of alerts saved in this browser by the previous version.
+  async function migrateLocal() {
+    const old = store.local.get("alerts", null);
+    if (!Array.isArray(old) || !old.length) return;
+    for (const a of old.filter((x) => !x.triggered)) {
+      await api("", { method: "POST", body: JSON.stringify({ market: a.market, symbol: a.symbol, price: a.price }) }).catch(() => {});
+    }
+    try { localStorage.removeItem("alerts"); } catch { /* ignore */ }
+  }
+
+  migrateLocal().finally(refresh);
+  setInterval(refresh, 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
   return {
     list: () => alerts,
     forSymbol: (market, symbol) => alerts.filter((a) => a.market === market && a.symbol === symbol),
     /** Symbols that still have an armed alert (so the app keeps their prices updated). */
     watched: () => [...new Map(alerts.filter((a) => !a.triggered).map((a) => [keyOf(a.market, a.symbol), a])).values()],
-    add(market, symbol, price, currentPrice) {
-      const dir = currentPrice == null || price >= currentPrice ? "above" : "below";
-      alerts.push({ id: uid(), market, symbol, price, dir, created: Date.now(), triggered: null });
-      requestPermission();
-      save();
-      const d = decimalsFor(market, price);
-      toast(`Alert set: ${displaySymbol(symbol)} ${dir} ${fmt(price, d)}`);
+    async add(market, symbol, price) {
+      try {
+        const { alert } = await api("", { method: "POST", body: JSON.stringify({ market, symbol, price }) });
+        toast(`Alert set: ${displaySymbol(symbol)} ${alert.dir} ${fmt(price, decimalsFor(market, price))}`);
+        await refresh();
+      } catch (e) { toast(`Couldn't set alert: ${e.message}`); }
     },
-    remove(id) { alerts = alerts.filter((a) => a.id !== id); save(); },
-    rearm(id, currentPrice) {
-      const a = alerts.find((x) => x.id === id);
-      if (!a) return;
-      a.triggered = null;
-      if (currentPrice != null) a.dir = a.price >= currentPrice ? "above" : "below";
-      save();
-    },
+    async remove(id) { await api(`/${id}`, { method: "DELETE" }).catch(() => {}); refresh(); },
+    async rearm(id) { await api(`/${id}/rearm`, { method: "POST" }).catch(() => {}); announced.delete(id); refresh(); },
+    /** A live price crossed an alert in this tab: ask the server to check now instead of waiting up to 15 s. */
     check(market, symbol, price) {
-      if (price == null || Number.isNaN(price)) return;
-      let changed = false;
-      for (const a of alerts) {
-        if (a.triggered || a.market !== market || a.symbol !== symbol) continue;
-        if (a.dir === "above" ? price >= a.price : price <= a.price) {
-          a.triggered = Date.now();
-          changed = true;
-          fire(a, price);
-        }
-      }
-      if (changed) save();
+      if (price == null) return;
+      const hit = alerts.some((a) => !a.triggered && a.market === market && a.symbol === symbol &&
+        (a.dir === "above" ? price >= a.price : price <= a.price));
+      if (!hit || checkTimer) return;
+      checkTimer = setTimeout(async () => {
+        checkTimer = null;
+        lastCheck = Date.now();
+        try { apply((await api("/check", { method: "POST" })).alerts); } catch { /* ignore */ }
+      }, Math.max(0, 5000 - (Date.now() - lastCheck)));
     },
+    refresh,
   };
 }

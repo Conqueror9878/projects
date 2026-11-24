@@ -223,6 +223,11 @@ button:disabled { opacity: .5; cursor: default; }
 .list-group[open] summary::after { transform: rotate(90deg); }
 .list-group summary .pill { margin-left: auto; margin-right: 10px; }
 
+.push-card { margin: 10px 12px 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), color-mix(in srgb, var(--accent-2) 10%, transparent)); display: flex; flex-direction: column; gap: 6px; }
+.push-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.push-row strong { display: block; font-size: 13px; }
+.push-card p { margin: 0; }
+.push-card .link { align-self: flex-start; }
 .alert-form { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--border); }
 .alert-form .row { display: flex; gap: 8px; }
 .alert-form input { flex: 1; font-family: var(--mono); }

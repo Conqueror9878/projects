@@ -6,7 +6,10 @@ import { createDrawingLayer } from "./drawings.js";
 import { createAlerts } from "./alerts.js";
 import { createSearch } from "./search.js";
 import { createAI } from "./ai.js";
-import { $, $$, store, keyOf, displaySymbol, esc, fmt, fmtVol, fmtPct, cssVar, toast } from "./util.js";
+import { initPush } from "./push.js";
+import { $, $$, store, initSync, keyOf, displaySymbol, esc, fmt, fmtVol, fmtPct, cssVar, toast } from "./util.js";
+
+await initSync(); // watchlist, indicator settings and drawings shared across your devices
 
 const LC = window.LightweightCharts;
 
@@ -42,6 +45,12 @@ const state = {
   quotes: new Map(),
   aiLevels: null,
 };
+{
+  const params = new URLSearchParams(location.search);
+  const m = params.get("market"), sym = params.get("symbol");
+  if (["crypto", "stock", "forex"].includes(m) && sym) { state.market = m; state.symbol = sym; }
+  if (location.search) history.replaceState(null, "", "/");
+}
 const save = () => {
   store.set("market", state.market); store.set("symbol", state.symbol); store.set("tf", state.tf);
   store.set("chartType", state.chartType); store.set("ind", state.ind); store.set("watchlist", state.watchlist);
@@ -49,10 +58,12 @@ const save = () => {
 };
 
 // The chart library shows times in UTC. Shift intraday bars so the axis shows your local time.
+// Use ONE offset (today's) for every bar: per-bar offsets would map two different hours onto the same
+// local time when clocks fall back for daylight saving, and the chart requires strictly increasing times.
 // Daily and longer bars stay as-is so the date doesn't slip to the previous day.
-const tzShift = (t) => new Date(t * 1000).getTimezoneOffset() * 60;
-const toChartTime = (t) => (isIntraday(state.tf) ? t - tzShift(t) : t);
-const fromChartTime = (ct) => (isIntraday(state.tf) ? ct + tzShift(ct) : ct);
+const TZ_SHIFT = new Date().getTimezoneOffset() * 60;
+const toChartTime = (t) => (isIntraday(state.tf) ? t - TZ_SHIFT : t);
+const fromChartTime = (ct) => (isIntraday(state.tf) ? ct + TZ_SHIFT : ct);
 const priceFormat = (extra = 0) => ({ type: "price", precision: state.decimals + extra, minMove: 10 ** -(state.decimals + extra) });
 
 // ---------- chart ----------
@@ -265,8 +276,7 @@ function refreshPriceLines() {
 // ---------- legend + ticker ----------
 let hover = null; // crosshair param while hovering
 function valueAt(series) {
-  const v = hover?.seriesData?.get(series) ?? series.data().at(-1);
-  return v?.value;
+  try { return (hover?.seriesData?.get(series) ?? series.data().at(-1))?.value; } catch { return null; }
 }
 function renderLegend() {
   const bar = (hover?.time != null && state.candles.find((c) => c.time === hover.time)) || state.candles.at(-1);
@@ -562,7 +572,7 @@ function renderAlerts() {
     li.addEventListener("click", (e) => {
       const act = e.target.closest(".act")?.dataset.act;
       if (act === "del") return alerts.remove(a.id);
-      if (act === "rearm") return alerts.rearm(a.id, state.quotes.get(keyOf(a.market, a.symbol))?.price);
+      if (act === "rearm") return alerts.rearm(a.id);
       openSymbol(a.market, a.symbol);
     });
     return li;
@@ -570,9 +580,9 @@ function renderAlerts() {
   if (!list.length) $("#alert-list").innerHTML = `<li class="muted small" style="cursor:default">No alerts yet.</li>`;
 }
 
-function addAlert(price) {
+async function addAlert(price) {
   const p = Number(Number(price).toFixed(state.decimals));
-  alerts.add(state.market, state.symbol, p, state.candles.at(-1)?.close);
+  await alerts.add(state.market, state.symbol, p);
   refreshQuotes(); connectWS();
 }
 
@@ -684,10 +694,14 @@ document.addEventListener("keydown", (e) => {
   else if (KEY_TOOLS[e.key.toLowerCase()]) drawings.setTool(KEY_TOOLS[e.key.toLowerCase()]);
 });
 
-// Phones pause background tabs; catch up when the app comes back.
-document.addEventListener("visibilitychange", () => {
+// Phones pause background tabs; catch up when the app comes back (and pick up changes made on other devices).
+document.addEventListener("visibilitychange", async () => {
   if (document.hidden) return;
   if (!ws) connectWS();
+  await initSync();
+  state.watchlist = store.get("watchlist", state.watchlist);
+  renderWatchlist();
+  drawings.load(`draw:${keyOf(state.market, state.symbol)}`);
   refreshQuotes();
   if (state.market !== "crypto") loadChart({ fit: false });
 });
@@ -703,6 +717,7 @@ setTab(state.tab);
 renderWatchlist();
 renderLists();
 renderAlerts();
+initPush();
 loadChart();
 refreshQuotes();
 setInterval(refreshQuotes, 30000);

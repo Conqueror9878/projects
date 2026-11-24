@@ -3,10 +3,56 @@
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+// Settings storage. Most keys are per device (localStorage). "Synced" keys (watchlist, indicator settings,
+// recent searches, drawings) are also saved on the server so your PC and phone share them.
 // localStorage can be unavailable (private mode, blocked storage); never let that break the app.
-export const store = {
+const isSynced = (k) => k === "watchlist" || k === "ind" || k === "recentSymbols" || k.startsWith("draw:");
+let remote = null;            // server copy of synced keys, or null if the server couldn't be reached
+const pending = new Map();    // key -> debounce timer
+
+const local = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ignore */ } },
+};
+
+function pushKey(key) {
+  clearTimeout(pending.get(key));
+  pending.set(key, setTimeout(() => {
+    pending.delete(key);
+    fetch(`/api/sync/${encodeURIComponent(key)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value: remote[key] }),
+    }).catch(() => { /* offline; localStorage still has it and it's re-sent on next start */ });
+  }, 400));
+}
+
+/** Load synced settings from the server. Uploads anything this device has that the server doesn't. */
+export async function initSync() {
+  try {
+    const res = await fetch("/api/sync", { signal: AbortSignal.timeout(5000) });
+    remote = (await res.json()).kv || {};
+    let keys = [];
+    try { keys = Object.keys(localStorage); } catch { /* no storage */ }
+    for (const k of keys) {
+      if (isSynced(k) && !(k in remote)) { remote[k] = local.get(k, null); pushKey(k); }
+    }
+    for (const [k, v] of Object.entries(remote)) local.set(k, v); // keep an offline copy
+  } catch {
+    remote = null;
+  }
+}
+
+export const store = {
+  // Always hand out and keep copies: if callers mutated the cached object in place, a later set()
+  // would see "no change" and never upload it.
+  get(key, fallback) {
+    if (remote && isSynced(key) && key in remote) return remote[key] == null ? fallback : structuredClone(remote[key]);
+    return local.get(key, fallback);
+  },
+  set(key, value) {
+    local.set(key, value);
+    if (remote && isSynced(key) && JSON.stringify(remote[key]) !== JSON.stringify(value)) { remote[key] = structuredClone(value); pushKey(key); }
+  },
+  local,
 };
 
 export const keyOf = (market, symbol) => `${market}:${symbol}`;
