@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChartDesk</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='5' width='3' height='7' fill='%2326a69a'/%3E%3Crect x='7' y='2' width='3' height='9' fill='%23ef5350'/%3E%3Crect x='12' y='4' width='3' height='10' fill='%2326a69a'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Chart<span>Desk</span></div>
+
+    <form id="search" class="search" autocomplete="off">
+      <select id="market" aria-label="Market">
+        <option value="crypto">Crypto</option>
+        <option value="stock">Stocks</option>
+        <option value="forex">Forex</option>
+      </select>
+      <input id="symbol" placeholder="BTC, AAPL, EURUSD…" aria-label="Symbol" spellcheck="false">
+      <button type="submit">Go</button>
+    </form>
+
+    <div class="group" id="timeframes" role="group" aria-label="Timeframe">
+      <button data-tf="1m">1m</button>
+      <button data-tf="5m">5m</button>
+      <button data-tf="15m">15m</button>
+      <button data-tf="1h">1h</button>
+      <button data-tf="1d">1D</button>
+    </div>
+
+    <div class="group" id="indicators" role="group" aria-label="Indicators">
+      <button data-ind="sma20">SMA 20</button>
+      <button data-ind="ema50">EMA 50</button>
+      <button data-ind="bb">BB</button>
+      <button data-ind="rsi">RSI</button>
+      <button data-ind="macd">MACD</button>
+    </div>
+
+    <button id="theme" class="icon" title="Toggle light/dark" aria-label="Toggle theme">◐</button>
+  </header>
+
+  <main class="layout">
+    <section class="chart-area">
+      <div class="legend" id="legend">
+        <div class="legend-title"><strong id="legend-symbol">—</strong> <span id="legend-market"></span> <span id="live" class="live" hidden>● LIVE</span></div>
+        <div class="legend-ohlc" id="legend-ohlc"></div>
+      </div>
+      <div id="chart"></div>
+      <div id="status" class="status" hidden></div>
+    </section>
+
+    <aside class="watchlist">
+      <div class="wl-head">
+        <h2>Watchlist</h2>
+        <button id="wl-add" class="icon" title="Add current symbol" aria-label="Add current symbol">＋</button>
+      </div>
+      <ul id="wl"></ul>
+      <p class="note">Crypto: Coinbase, real time. Stocks: Yahoo Finance, ~15 min delayed. Forex: Yahoo Finance. For learning only, not financial advice.</p>
+    </aside>
+  </main>
+
+  <script src="/vendor/lightweight-charts.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
