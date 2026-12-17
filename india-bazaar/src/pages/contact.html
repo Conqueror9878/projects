@@ -1,0 +1,117 @@
+<!--
+title: Get Started | India Bazaar Franchise Inquiry
+description: Start your India Bazaar franchise inquiry. Tell us about yourself and your territory and our franchise team will reach out.
+nav: contact
+-->
+<section class="page-hero">
+  <div class="wrap">
+    <p class="crumbs"><a href="index.html">Home</a> / Get Started</p>
+    <p class="eyebrow">We want to get to know you</p>
+    <h1>Let's get <span class="accent">started.</span></h1>
+    <p class="lead">Three quick steps, about two minutes. All fields are required unless marked optional.</p>
+  </div>
+</section>
+
+<section class="section tight" style="padding-top:0">
+  <div class="wrap contact-layout">
+    <aside class="side-info">
+      <div class="card reveal">
+        <p class="eyebrow" style="margin-bottom:10px">Are you the ideal candidate?</p>
+        <ul class="checklist" style="margin-top:6px">
+          <li><span><strong>Everyone welcome.</strong> No grocery experience needed. Our operations manual and training system get you ready.</span></li>
+          <li><span><strong>Leadership.</strong> Strong leadership skills and a team behind you.</span></li>
+          <li><span><strong>Shared values.</strong> Our values and vision resonate with you.</span></li>
+          <li><span><strong>Financials.</strong> $2 million in liquid capital, individually or as a group.</span></li>
+        </ul>
+      </div>
+      <div class="card reveal" style="--d:.06s">
+        <a class="contact-line" href="tel:+14699474769"><span class="icon"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span><span><small>Call the franchise team</small><b>(469) 947-4769</b></span></a>
+      </div>
+      <div class="card reveal" style="--d:.12s">
+        <a class="contact-line" href="mailto:support@indiabazaarfranchise.com"><span class="icon plum"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg></span><span><small>Email us</small><b>support@indiabazaarfranchise.com</b></span></a>
+      </div>
+    </aside>
+
+    <div class="form-card reveal" style="--d:.08s">
+      <form data-inquiry novalidate>
+        <div class="progress" aria-hidden="true"><span class="done"></span><span></span><span></span></div>
+        <p class="step-label" aria-live="polite">Step 1 of 3</p>
+
+        <fieldset class="active">
+          <legend>About you</legend>
+          <div class="fields">
+            <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" autocomplete="given-name" required><p class="err"></p></div>
+            <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" autocomplete="family-name" required><p class="err"></p></div>
+            <div class="field full"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" required data-msg="Please enter a valid email address."><p class="err"></p></div>
+            <div class="field full"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9 \(\)+.\-]{7,20}" data-msg="Please enter a valid phone number."><p class="err"></p></div>
+          </div>
+        </fieldset>
+
+        <fieldset hidden>
+          <legend>Where you are</legend>
+          <div class="fields">
+            <div class="field full"><label for="street">Street address</label><input id="street" name="street" autocomplete="address-line1" required><p class="err"></p></div>
+            <div class="field full"><label for="apt">Apartment, suite, etc. <span class="opt">(optional)</span></label><input id="apt" name="apt" autocomplete="address-line2"></div>
+            <div class="field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2" required><p class="err"></p></div>
+            <div class="field"><label for="state">State / province</label><input id="state" name="state" autocomplete="address-level1" required><p class="err"></p></div>
+            <div class="field"><label for="zip">ZIP / postal code</label><input id="zip" name="zip" autocomplete="postal-code" required><p class="err"></p></div>
+            <div class="field"><label for="country">Country</label>
+              <select id="country" name="country" autocomplete="country-name" required>
+                <option>United States</option><option>Canada</option><option>India</option><option>United Kingdom</option><option>United Arab Emirates</option><option>Other</option>
+              </select><p class="err"></p></div>
+          </div>
+        </fieldset>
+
+        <fieldset hidden>
+          <legend>Your franchise plans</legend>
+          <div class="fields">
+            <div class="field full"><label for="territory">Interested city or territory</label><input id="territory" name="territory" placeholder="e.g. Dallas–Fort Worth, TX" required><p class="err"></p></div>
+            <div class="field full">
+              <label id="exp-label">Franchise or restaurant ownership experience</label>
+              <div class="choice-grid" role="radiogroup" aria-labelledby="exp-label" data-required-group>
+                <label class="choice"><input type="radio" name="experience" value="Own franchise(s) or restaurant(s) now"><span>I own one now</span></label>
+                <label class="choice"><input type="radio" name="experience" value="Owned in the past"><span>I've owned one before</span></label>
+                <label class="choice"><input type="radio" name="experience" value="Retail management, not ownership"><span>Retail management</span></label>
+                <label class="choice"><input type="radio" name="experience" value="New to the industry"><span>New to the industry</span></label>
+              </div>
+              <p class="err">Please choose one.</p>
+            </div>
+            <div class="field full">
+              <label id="inv-label">Are you investing on your own or as a group?</label>
+              <div class="choice-grid" role="radiogroup" aria-labelledby="inv-label" data-required-group>
+                <label class="choice"><input type="radio" name="investingAs" value="Individual"><span>On my own</span></label>
+                <label class="choice"><input type="radio" name="investingAs" value="Group"><span>As a group</span></label>
+              </div>
+              <p class="err">Please choose one.</p>
+            </div>
+            <div class="field full">
+              <label id="liq-label">Do you (or your group) have $2 million in liquid capital?</label>
+              <div class="choice-grid" role="radiogroup" aria-labelledby="liq-label" data-required-group>
+                <label class="choice"><input type="radio" name="liquidity" value="Yes"><span>Yes</span></label>
+                <label class="choice"><input type="radio" name="liquidity" value="Not yet"><span>Not yet</span></label>
+              </div>
+              <p class="err">Please choose one.</p>
+            </div>
+            <div class="field full"><label for="source">How did you find out about us?</label>
+              <select id="source" name="source" required>
+                <option value="">Choose one…</option><option>Search engine</option><option>Social media</option><option>Friend or family</option><option>Shopping at an India Bazaar store</option><option>Franchise portal or broker</option><option>Other</option>
+              </select><p class="err"></p></div>
+            <div class="field full"><label for="why">Why India Bazaar / INDIACO? <span class="opt">(optional)</span></label><textarea id="why" name="why" rows="4"></textarea></div>
+            <label class="consent full"><input type="checkbox" name="smsMarketing" value="yes"><span>I consent to receive marketing and promotional text messages from India Bazaar Franchise at the number above. (optional)</span></label>
+            <label class="consent full"><input type="checkbox" name="smsInfo" value="yes"><span>I consent to receive non-marketing messages, such as account notifications and informational updates, at the number above. (optional)</span></label>
+            <p class="full" style="font-size:.78rem;color:var(--muted);margin:0">Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out. See our <a href="https://www.indiabazaarfranchise.com/privacy-policy/">Privacy Policy</a> and <a href="https://www.indiabazaarfranchise.com/termsofuse/">Terms of Use</a>.</p>
+          </div>
+        </fieldset>
+
+        <label class="hp" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+
+        <div class="form-nav">
+          <button class="btn btn-ghost" type="button" data-back hidden><span aria-hidden="true">←</span> Back</button>
+          <span></span>
+          <button class="btn btn-primary" type="button" data-next>Continue <span aria-hidden="true">→</span></button>
+          <button class="btn btn-primary" type="submit" data-submit hidden>Send inquiry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
